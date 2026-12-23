@@ -1,9 +1,26 @@
-docker run -d --name opencode \
-  -p 4096:4096 \
-  -e OPENCODE_PASSWORD="your-secret-password" \
-  -e ANTHROPIC_API_KEY="your-api-key" \
-  -v opencode-data:/root/.local/share/opencode \
-  -v opencode-config:/root/.config/opencode \
-  -v "$PWD":/workspace \
-  -w /workspace \
-  ghcr.io/anomalyco/opencode:latest serve --hostname 0.0.0.0 --port 4096
+FROM node:24-bookworm-slim
+
+# Install curl/ca-certificates for the official OpenCode installer and git for repo operations
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl git \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create a non-root user for the container runtime
+RUN useradd -m -u 1000 -s /bin/bash opencode
+
+ENV HOME=/home/opencode
+ENV PATH="/home/opencode/.opencode/bin:${PATH}"
+ENV PORT=4096
+
+WORKDIR /workspace
+RUN chown -R opencode:opencode /workspace
+
+USER opencode
+
+# Install OpenCode CLI into $HOME/.opencode/bin
+RUN curl -fsSL https://opencode.ai/v2/install | bash
+
+EXPOSE 4096
+
+# Bind to 0.0.0.0 so blitz.cloud health checks and routing can reach the service
+CMD ["sh", "-c", "opencode serve --hostname 0.0.0.0 --port ${PORT:-4096}"]
