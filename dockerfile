@@ -23,4 +23,4 @@ RUN curl -fsSL https://opencode.ai/v2/install | bash
 EXPOSE 4096
 
 # Bind to 0.0.0.0 so blitz.cloud health checks and routing can reach the service
-CMD ["sh", "-c", "opencode serve --hostname 0.0.0.0 --port ${PORT:-4096}"]
+CMD ["sh", "-c", "exec opencode serve --hostname 0.0.0.0 --port ${PORT:-4096} --print-logs"]
